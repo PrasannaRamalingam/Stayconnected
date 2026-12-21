@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Let’s stay connected</title>
+<meta name="claude:search" content="A simple contact card page. Visitors scratch a digital scratch-off panel to reveal a LinkedIn profile link, then a second panel to reveal an email address, each with a copy button. Looks like a clean scratch-off ticket. Similar to a lottery scratch card used as a creative sign-off.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff7ec;--card:#fff;--ink:#1d1a2f;--muted:#6b6780;--accent:#ff5c39;--accent2:#6c4cff;--line:#e9e2d4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15131f;--card:#201d30;--ink:#f4f1ff;--muted:#a29dbb;--accent:#ff7a5c;--accent2:#9b86ff;--line:#34304a}}
+:root[data-theme="dark"]{--bg:#15131f;--card:#201d30;--ink:#f4f1ff;--muted:#a29dbb;--accent:#ff7a5c;--accent2:#9b86ff;--line:#34304a}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+main{width:100%;max-width:440px;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:28px 22px;text-align:center;box-shadow:0 12px 40px rgba(108,76,255,.15)}
+h1{font-size:1.5rem;margin:0 0 .3em;line-height:1.2}
+p{color:var(--muted);margin:.2em 0 1em}
+.tag{display:block;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent2);margin:18px 0 6px}
+.hidden{display:none}
+.item{animation:pop .5s ease}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}}
+.scratch{position:relative;height:96px;border-radius:16px;overflow:hidden;border:2px dashed var(--line);user-select:none;-webkit-user-select:none}
+.under{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.under a{color:var(--accent2);font-weight:700;font-size:1.05rem;word-break:break-all;padding:0 12px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .6s}
+canvas.gone{opacity:0;pointer-events:none}
+.copy{margin-top:10px;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:8px 18px;font-weight:700;cursor:pointer}
+.copy:focus-visible{outline:3px solid var(--accent2)}
+.thanks{margin-top:22px;padding-top:18px;border-top:2px dashed var(--line);color:var(--ink);font-weight:600;line-height:1.6;animation:pop .6s ease}
+@media (prefers-reduced-motion:reduce){.item{animation:none}.thanks{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Let’s stay connected</h1>
+  <p>Scratch to reveal.</p>
+
+  <div class="item">
+    <span class="tag">LinkedIn</span>
+    <div class="scratch" id="s1"><div class="under"><a id="liLink" target="_blank" rel="noopener"></a></div><canvas></canvas></div>
+    <button class="copy hidden" id="c1">Copy LinkedIn</button>
+  </div>
+
+  <div class="item hidden" id="l2">
+    <span class="tag">Gmail</span>
+    <div class="scratch" id="s2"><div class="under"><a id="mailLink"></a></div><canvas></canvas></div>
+    <button class="copy hidden" id="c2">Copy email</button>
+    <div class="thanks hidden" id="thanks">Thank you for being part of my journey. 🙏<br>Let’s keep in touch.</div>
+  </div>
+</main>
+
+<script>
+var LINKEDIN = "https://www.linkedin.com/in/prasanna-r-7608683b";
+var EMAIL = "rprasannaeee@gmail.com";
+
+var $ = function(id){return document.getElementById(id)};
+var li = $("liLink"), ml = $("mailLink");
+li.href = LINKEDIN; li.textContent = LINKEDIN.replace(/^https?:\/\/(www\.)?/, "");
+ml.href = "mailto:" + EMAIL; ml.textContent = EMAIL;
+
+function makeScratch(wrap, label, onDone){
+  var c = wrap.querySelector("canvas"), ctx = c.getContext("2d");
+  var w = wrap.clientWidth, h = wrap.clientHeight, r = window.devicePixelRatio || 1;
+  c.width = w*r; c.height = h*r; ctx.scale(r, r);
+  var g = ctx.createLinearGradient(0,0,w,h);
+  g.addColorStop(0,"#b9b4d6"); g.addColorStop(.5,"#e6e2f5"); g.addColorStop(1,"#a9a3cb");
+  ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle = "#4b4670"; ctx.font = "700 17px system-ui,sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(label, w/2, h/2);
+  ctx.globalCompositeOperation = "destination-out";
+  var down = false, finished = false, n = 0;
+  function pos(e){var b=c.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+  function scratch(e){
+    if(!down||finished) return;
+    var p = pos(e); ctx.beginPath(); ctx.arc(p[0],p[1],20,0,7); ctx.fill();
+    if(++n % 6 === 0) check();
+  }
+  function check(){
+    var d = ctx.getImageData(0,0,c.width,c.height).data, clear = 0, tot = 0;
+    for(var i=3;i<d.length;i+=64){tot++; if(d[i]<128) clear++}
+    if(clear/tot > .45){finished = true; c.classList.add("gone"); onDone()}
+  }
+  c.addEventListener("pointerdown", function(e){down=true; c.setPointerCapture(e.pointerId); scratch(e)});
+  c.addEventListener("pointermove", scratch);
+  c.addEventListener("pointerup", function(){down=false; check()});
+  c.addEventListener("pointercancel", function(){down=false});
+}
+
+function wireCopy(btn, text, label){
+  btn.addEventListener("click", function(){
+    function ok(){btn.textContent = "Copied ✓"; setTimeout(function(){btn.textContent = label}, 1800)}
+    function legacy(){
+      var t = document.createElement("textarea");
+      t.value = text; t.setAttribute("readonly", "");
+      t.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(t); t.focus(); t.select(); t.setSelectionRange(0, text.length);
+      var done = false;
+      try{ done = document.execCommand("copy") }catch(e){}
+      document.body.removeChild(t);
+      if(done) ok(); else { btn.textContent = "Copy failed, tap the link"; }
+    }
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(ok, legacy);
+    } else { legacy(); }
+  });
+}
+wireCopy($("c1"), LINKEDIN, "Copy LinkedIn");
+wireCopy($("c2"), EMAIL, "Copy email");
+
+makeScratch($("s1"), "SCRATCH TO REVEAL LINKEDIN", function(){
+  $("c1").classList.remove("hidden");
+  $("l2").classList.remove("hidden");
+  makeScratch($("s2"), "SCRATCH TO REVEAL GMAIL", function(){
+    $("c2").classList.remove("hidden");
+    $("thanks").classList.remove("hidden");
+  });
+});
+</script>
+</body>
+</html>
